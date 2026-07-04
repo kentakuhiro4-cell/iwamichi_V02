@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ｲﾜﾐﾁ v0.2 MVP</title>
+  <style>
+    :root{
+      --bg:#090909;
+      --panel:#15110f;
+      --panel2:#211813;
+      --line:#3a2a20;
+      --text:#f7efe5;
+      --muted:#a79788;
+      --orange:#ff8a1f;
+      --orange-dim:#7e4215;
+      --cyan:#4bc7df;
+      --cyan-dim:#1f6070;
+      --danger:#d34d38;
+      --ok:#ffd16a;
+      --black:#050505;
+      --radius:18px;
+      --shadow:0 12px 30px rgba(0,0,0,.35);
+      font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:radial-gradient(circle at top,#24170e 0,#090909 40%,#050505 100%);color:var(--text)}
+    body{padding:0;overflow-x:hidden}
+    button,input,textarea{font:inherit}
+    button{color:var(--text);background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+    .app{max-width:430px;margin:0 auto;min-height:100svh;background:linear-gradient(180deg,#100c0a,#070707 54%);position:relative;box-shadow:0 0 60px rgba(0,0,0,.55);overflow:hidden}
+    .topbar{position:sticky;top:0;z-index:5;padding:14px 16px 10px;background:linear-gradient(180deg,rgba(7,7,7,.98),rgba(7,7,7,.88));backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,138,31,.18)}
+    .title{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;letter-spacing:.16em;font-size:20px;text-align:center}
+    .title-mark{width:28px;height:28px;border:2px solid var(--orange);border-radius:7px;display:grid;place-items:center;box-shadow:0 0 16px rgba(255,138,31,.28)}
+    .title-mark svg{width:18px;height:18px}
+    main{padding:14px 14px 92px;min-height:calc(100svh - 70px)}
+    .bottom-nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(430px,100vw);z-index:20;background:rgba(8,8,8,.96);border-top:1px solid rgba(255,138,31,.2);display:grid;grid-template-columns:repeat(3,1fr);padding:7px 10px calc(7px + env(safe-area-inset-bottom));backdrop-filter:blur(16px)}
+    .nav-btn{border-radius:14px;padding:7px 4px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;letter-spacing:.02em;position:relative}
+    .nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .nav-btn.active{color:var(--orange);background:rgba(255,138,31,.1)}
+    .nav-btn.active:before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:99px;background:var(--orange);box-shadow:0 0 14px rgba(255,138,31,.8)}
+    .card{background:linear-gradient(180deg,rgba(32,24,18,.96),rgba(16,13,11,.98));border:1px solid rgba(255,138,31,.18);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:13px}
+    .section-title{font-size:13px;font-weight:900;color:#ffd5ad;letter-spacing:.08em;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+    .section-title:before{content:"";width:8px;height:8px;border-radius:2px;background:var(--orange);box-shadow:0 0 12px rgba(255,138,31,.7)}
+    .muted{color:var(--muted)}
+    .small{font-size:12px}.tiny{font-size:10px}.center{text-align:center}.mt8{margin-top:8px}.mt12{margin-top:12px}.mb0{margin-bottom:0}.hidden{display:none!important}
+    .retro{font-family:"Courier New",monospace;letter-spacing:.03em}
+    .comment-box{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center;min-height:54px;overflow:hidden;background:#070707;border:2px solid rgba(255,138,31,.55);border-radius:12px;position:relative;box-shadow:inset 0 0 18px rgba(255,138,31,.09);padding:8px 10px}
+    .comment-icon{width:44px;height:44px;border:2px solid var(--orange);border-radius:11px;display:grid;place-items:center;color:var(--orange);box-shadow:0 0 15px rgba(255,138,31,.25);background:#0b0a09}
+    .comment-icon svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .comment-name{font-size:11px;font-weight:900;color:var(--orange);letter-spacing:.12em;margin-bottom:3px}
+    .comment-marquee{height:20px;overflow:hidden;position:relative}
+    .comment-marquee:before,.comment-marquee:after{content:"";position:absolute;top:0;bottom:0;width:18px;z-index:2;pointer-events:none}
+    .comment-marquee:before{left:0;background:linear-gradient(90deg,#070707,transparent)}
+    .comment-marquee:after{right:0;background:linear-gradient(270deg,#070707,transparent)}
+    .marquee-track{white-space:nowrap;display:inline-block;font-size:13px;color:#ffe1bf;animation:marquee 16s linear infinite;will-change:transform,opacity}
+    @keyframes marquee{0%{transform:translateX(100%);opacity:1}78%{transform:translateX(-105%);opacity:1}84%{transform:translateX(-105%);opacity:0}99%{transform:translateX(100%);opacity:0}100%{transform:translateX(100%);opacity:1}}
+    .tile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .tile{min-height:112px;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:linear-gradient(180deg,#1c1714,#0c0b0a);padding:13px 10px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;position:relative;overflow:hidden}
+    .tile:after{content:"";position:absolute;inset:auto -30px -50px auto;width:120px;height:90px;border-radius:50%;background:rgba(255,138,31,.08);filter:blur(4px)}
+    .tile .main-label{font-size:22px;font-weight:900;letter-spacing:.06em;z-index:1}
+    .tile .sub-label{font-size:12px;color:var(--muted);z-index:1;min-height:1.2em}
+    .tile-icon{z-index:1;width:34px;height:34px;color:var(--orange);opacity:.9}
+    .tile-icon svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .tile.planned{border-color:rgba(255,138,31,.45);box-shadow:0 0 18px rgba(255,138,31,.16);background:linear-gradient(180deg,#24180f,#100d0a)}
+    .tile.done{border-color:rgba(255,177,76,.85);box-shadow:0 0 26px rgba(255,138,31,.38);background:linear-gradient(180deg,#3b220e,#17100b)}
+    .tile.run.done{border-color:rgba(75,199,223,.8);box-shadow:0 0 25px rgba(75,199,223,.32);background:linear-gradient(180deg,#11303a,#0b1113)}
+    .tile.run.planned{border-color:rgba(75,199,223,.45);box-shadow:0 0 18px rgba(75,199,223,.16)}
+    .tile.missed{filter:saturate(.35);opacity:.58;background:linear-gradient(180deg,#171514,#090909)}
+    .badge{display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,138,31,.45);background:rgba(255,138,31,.11);color:#ffd5ad;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:800;letter-spacing:.05em}
+    .badge.cyan{border-color:rgba(75,199,223,.5);background:rgba(75,199,223,.1);color:#b9f4ff}.badge.gray{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--muted)}.badge.danger{border-color:rgba(211,77,56,.55);background:rgba(211,77,56,.14);color:#ffb6a9}
+    .week-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.week-day{border-radius:13px;background:#0d0c0b;border:1px solid rgba(255,255,255,.07);padding:8px 2px;text-align:center;min-height:62px;position:relative}.week-label{font-size:10px;color:var(--muted);margin-bottom:3px}.week-num{font-size:15px;font-weight:900}.week-dot{width:22px;height:22px;border-radius:50%;margin:5px auto 0;background:#1a1715;border:1px solid rgba(255,255,255,.08)}.week-dot.today{outline:1px solid rgba(255,255,255,.75);outline-offset:2px}.week-dot.planned-climb{background:var(--orange-dim);box-shadow:0 0 10px rgba(255,138,31,.14)}.week-dot.planned-run{background:var(--cyan-dim);box-shadow:0 0 10px rgba(75,199,223,.14)}.week-dot.done-climb{background:var(--orange);box-shadow:0 0 14px rgba(255,138,31,.55);border-color:rgba(255,138,31,.8)}.week-dot.done-run{background:var(--cyan);box-shadow:0 0 14px rgba(75,199,223,.55);border-color:rgba(75,199,223,.8)}.week-dot.missed{background:#211d1a;border-color:rgba(211,77,56,.25);box-shadow:inset 0 0 0 2px rgba(211,77,56,.14)}.week-dot.split{background:conic-gradient(from 315deg,var(--orange) 0 50%,var(--cyan) 0 100%);box-shadow:0 0 14px rgba(255,138,31,.25),0 0 14px rgba(75,199,223,.22)}.week-dot.split-dim{background:conic-gradient(from 315deg,var(--orange-dim) 0 50%,var(--cyan-dim) 0 100%)}.week-dot.split-missed{background:conic-gradient(from 315deg,#2a2018 0 50%,#18242a 0 100%)}
+    .score-meter{padding:8px 6px 2px}.score-scale{display:flex;justify-content:space-between;color:#cdb9a7;font-size:11px;margin:0 28px 6px}.score-bar-row{display:grid;grid-template-columns:22px 1fr 22px;align-items:center;gap:8px}.score-end{font-weight:900;color:#ffd5ad;font-size:13px;text-align:center}.score-line{height:12px;background:linear-gradient(90deg,#5b1910 0%,#27201b 48%,#27201b 52%,#ff8a1f 100%);border-radius:999px;position:relative;border:1px solid rgba(255,255,255,.1)}.score-zero{position:absolute;left:50%;top:-5px;width:2px;height:20px;background:rgba(255,255,255,.35)}.score-knob{position:absolute;top:50%;width:24px;height:24px;border-radius:50%;background:#fff2d9;border:3px solid var(--orange);box-shadow:0 0 18px rgba(255,138,31,.8);transform:translate(-50%,-50%);transition:left .8s cubic-bezier(.2,1.4,.25,1)}.score-knob.piro{animation:piro .65s ease-in-out 2}.score-zero-label{text-align:center;color:var(--muted);font-size:10px;margin-top:8px}.score-now{text-align:center;margin-top:8px;font-weight:900;color:#ffe1bf}
+    @keyframes piro{0%,100%{transform:translate(-50%,-50%) rotate(0deg) scale(1)}25%{transform:translate(calc(-50% - 6px),-50%) rotate(-8deg) scale(1.06)}75%{transform:translate(calc(-50% + 6px),-50%) rotate(8deg) scale(1.06)}}
+    .month-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.month-title{font-size:19px;font-weight:900;letter-spacing:.04em}.circle-btn{width:38px;height:38px;border-radius:50%;background:#14110f;border:1px solid rgba(255,138,31,.25);display:grid;place-items:center;color:#ffd6ae}.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.dow{text-align:center;color:var(--muted);font-size:10px;padding:4px 0}.day-cell{min-height:54px;border-radius:13px;background:#0d0c0b;border:1px solid rgba(255,255,255,.07);position:relative;padding:5px 2px;display:flex;align-items:center;justify-content:center}.day-cell.out{opacity:.25}.date-core{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;position:relative}.date-core.today{outline:2px solid rgba(255,255,255,.8);outline-offset:3px}.date-core.planned-climb{background:var(--orange-dim);box-shadow:0 0 10px rgba(255,138,31,.14)}.date-core.planned-run{background:var(--cyan-dim);box-shadow:0 0 10px rgba(75,199,223,.14)}.date-core.done-climb{background:var(--orange);color:#1a0d04;box-shadow:0 0 16px rgba(255,138,31,.55)}.date-core.done-run{background:var(--cyan);color:#041114;box-shadow:0 0 16px rgba(75,199,223,.55)}.date-core.missed{background:#211d1a;color:#77685b;box-shadow:inset 0 0 0 2px rgba(211,77,56,.18)}.date-core.split{background:conic-gradient(from 315deg,var(--orange) 0 50%,var(--cyan) 0 100%);color:#080808;box-shadow:0 0 16px rgba(255,138,31,.25),0 0 16px rgba(75,199,223,.22)}.date-core.split-dim{background:conic-gradient(from 315deg,var(--orange-dim) 0 50%,var(--cyan-dim) 0 100%);color:#d8c5b5}.date-core.split-missed{background:conic-gradient(from 315deg,#2a2018 0 50%,#18242a 0 100%);color:#807367}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:40;display:flex;align-items:flex-end;justify-content:center}.modal{width:min(430px,100vw);max-height:88svh;overflow:auto;background:linear-gradient(180deg,#211812,#0c0b0a);border:1px solid rgba(255,138,31,.32);border-radius:22px 22px 0 0;padding:16px;box-shadow:0 -20px 50px rgba(0,0,0,.45)}.modal-title{font-weight:900;font-size:18px;margin-bottom:12px}.modal-actions{display:grid;gap:9px;margin-top:12px}
+    .btn{border:1px solid rgba(255,138,31,.35);background:linear-gradient(180deg,rgba(255,138,31,.16),rgba(255,138,31,.07));border-radius:14px;padding:12px 14px;font-weight:900;letter-spacing:.03em;color:#ffe4c4}.btn.secondary{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text)}.btn.cyan{border-color:rgba(75,199,223,.45);background:rgba(75,199,223,.1);color:#cdf7ff}.btn.danger{border-color:rgba(211,77,56,.5);background:rgba(211,77,56,.13);color:#ffb9ad}.btn:active{transform:translateY(1px)}.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.btn-row.three{grid-template-columns:repeat(3,1fr)}
+    .choice{border:1px solid rgba(255,255,255,.12);background:#0f0d0c;border-radius:14px;padding:11px 10px;text-align:center;color:#d8c9bb;font-weight:800}.choice.active{border-color:var(--orange);background:rgba(255,138,31,.14);box-shadow:0 0 16px rgba(255,138,31,.14);color:#ffe2c2}.choice.cyan.active{border-color:var(--cyan);background:rgba(75,199,223,.12);color:#cdf8ff}
+    .field{margin-bottom:13px}.field label{display:block;color:#c9b8a8;font-size:12px;font-weight:900;letter-spacing:.05em;margin-bottom:7px}input,textarea{width:100%;border-radius:13px;border:1px solid rgba(255,255,255,.12);background:#080808;color:var(--text);padding:12px 13px;outline:none}textarea{min-height:80px;resize:vertical}.input-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.warn{border:1px solid rgba(211,77,56,.38);background:rgba(211,77,56,.12);color:#ffc7bd;border-radius:14px;padding:10px;font-size:12px;margin-bottom:12px}
+    .detail-block{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);border-radius:16px;padding:12px;margin-bottom:10px}.detail-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;margin-bottom:8px}.kv{display:grid;grid-template-columns:82px 1fr;gap:6px;font-size:13px;line-height:1.55}.kv .k{color:var(--muted)}
+    .result-wrap{min-height:calc(100svh - 160px);display:flex;flex-direction:column;justify-content:center}.result-card{text-align:center;padding:24px 18px}.result-title{font-size:24px;font-weight:900;margin-bottom:10px}.delta{font-size:32px;font-weight:900;color:#ffd16a;margin:12px 0}.delta.minus{color:#ff9d8d}.screen-fade{animation:screenFade .25s ease}.theater{min-height:calc(100svh - 80px);display:flex;flex-direction:column}.theater-stage{position:relative;min-height:66svh;border-radius:22px;overflow:hidden;border:1px solid rgba(255,138,31,.28);background:#090909;box-shadow:var(--shadow)}.theater-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;filter:saturate(.88) contrast(1.05)}.theater-stage:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.84) 0%,rgba(0,0,0,.68) 30%,rgba(0,0,0,.18) 58%,rgba(0,0,0,.42) 100%);z-index:1}.theater-box{position:relative;z-index:2;margin:14px;border:2px solid rgba(255,138,31,.7);background:rgba(5,5,5,.88);border-radius:12px;padding:12px;min-height:118px}.theater-title{font-size:17px;font-weight:900;color:#ffe0be;margin-bottom:8px}.theater-body{font-size:13px;line-height:1.65;white-space:pre-line;color:#fff3df}.theater-actions{margin-top:14px}.pixel-line{height:2px;background:repeating-linear-gradient(90deg,var(--orange) 0 6px,transparent 6px 10px);opacity:.55;margin:10px 0}.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07)}.snapbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}.snap{padding:9px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.12);font-size:12px;color:var(--muted);text-align:center}.snap.active{border-color:var(--orange);color:#ffe0be;background:rgba(255,138,31,.12)}.jsonbox{font-family:"Courier New",monospace;font-size:11px;min-height:120px}.empty{padding:16px;border:1px dashed rgba(255,255,255,.15);border-radius:14px;color:var(--muted);text-align:center;font-size:12px}.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);width:min(390px,calc(100vw - 28px));background:#0a0a0a;border:1px solid rgba(255,138,31,.42);color:#ffe5c7;border-radius:14px;padding:12px 14px;z-index:70;box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:13px;animation:toastIn .2s ease}.toast:before{content:"ｲﾜﾐﾁ：";color:var(--orange);font-weight:900}.no-emoji-note{font-size:10px;color:#8d7d6f;margin-top:8px}@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}@keyframes screenFade{from{opacity:.4;filter:blur(2px)}to{opacity:1;filter:none}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="title"><span>IWAMICHI</span></div>
+    </header>
+    <main id="app"></main>
+    <nav class="bottom-nav" id="bottomNav"></nav>
+  </div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot"></div>
+<script>
+(function(){
+  'use strict';
+
+  const STORAGE = {
+    plans:'iwamichi_plans',
+    logs:'iwamichi_logs',
+    score:'iwamichi_score',
+    story:'iwamichi_story_state',
+    settings:'iwamichi_settings'
+  };
+
+  const ASSETS = {
+    sad:['sad_01.png','sad_02.png','sad_03.png','sad_04.png','sad_05.png','sad_06.png'],
+    positive:['positive_01.png','positive_02.png','positive_03.png','positive_04.png','positive_05.png','positive_06.png'],
+    deep:['deep_01.png','deep_02.png','deep_03.png','deep_04.png','deep_05.png','deep_06.png'],
+    neutral:['sad_05.png','positive_02.png','deep_03.png'],
+    penalty:['sad_01.png','sad_02.png','deep_05.png'],
+    bonus:['positive_03.png','positive_04.png','positive_05.png']
+  };
+
+  const state = {
+    screen:'home',
+    currentMonth:startOfMonth(new Date()),
+    selectedDate:null,
+    currentSave:null,
+    result:null,
+    modal:null,
+    form:{},
+    data:loadAll()
+  };
+
+  function icon(name){
+    const common = 'viewBox="0 0 24 24" aria-hidden="true"';
+    const map = {
+      mark:`<svg ${common}><path d="M6 18 12 4l6 14"/><path d="M9 14h6"/></svg>`,
+      calendar:`<svg ${common}><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>`,
+      home:`<svg ${common}><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10.5V20h11v-9.5"/><path d="M10 20v-5h4v5"/></svg>`,
+      settings:`<svg ${common}><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.4-2-3.4-2.4 1a7 7 0 0 0-2-1.1L14 3h-4l-.5 2.9a7 7 0 0 0-2 1.1l-2.4-1-2 3.4 2 1.4A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.4 2 3.4 2.4-1a7 7 0 0 0 2 1.1L10 21h4l.5-2.9a7 7 0 0 0 2-1.1l2.4 1 2-3.4-2-1.4c.1-.4.1-.8.1-1.2Z"/></svg>`,
+      climb:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 10 8l4 5 5-8"/><path d="M9 11h5"/><path d="M6 19h12"/></svg>`,
+      run:`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="5" r="2"/><path d="M13 8l-3 4 4 2 2 5"/><path d="M10 12l-4 1"/><path d="M14 14l4-2"/><path d="M9 19l3-5"/></svg>`,
+      plus:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+      close:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`
+    };
+    return map[name] || '';
+  }
+
+
+  function loadJson(key, fallback){
+    try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }catch(e){ return fallback; }
+  }
+  function saveJson(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+  function loadAll(){
+    return {
+      plans: loadJson(STORAGE.plans, []),
+      logs: loadJson(STORAGE.logs, []),
+      score: loadJson(STORAGE.score, {score:0,min:-100,max:100,lastUpdatedAt:nowISO()}),
+      story: loadJson(STORAGE.story, {shownEpisodeIds:[],lastEpisodeId:null,lastScoreBand:'neutral'}),
+      settings: loadJson(STORAGE.settings, {iwamichiIntensity:'normal',theme:'retro_dark_orange'})
+    };
+  }
+  function persist(){
+    saveJson(STORAGE.plans, state.data.plans);
+    saveJson(STORAGE.logs, state.data.logs);
+    saveJson(STORAGE.score, state.data.score);
+    saveJson(STORAGE.story, state.data.story);
+    saveJson(STORAGE.settings, state.data.settings);
+  }
+  function uid(prefix){ return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7); }
+  function nowISO(){ return new Date().toISOString(); }
+  function localISO(d=new Date()){ const x=new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); }
+  function parseISO(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+  function formatJP(s){ const d=parseISO(s); return `${d.getMonth()+1}月${d.getDate()}日`; }
+  function formatMD(s){ const d=parseISO(s); return `${d.getMonth()+1}/${d.getDate()}`; }
+  function startOfMonth(d){ return new Date(d.getFullYear(), d.getMonth(), 1); }
+  function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+  function sameDay(a,b){ return localISO(a)===localISO(b); }
+  function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+  function today(){ return localISO(); }
+  function isPast(date){ return date < today(); }
+  function isFuture(date){ return date > today(); }
+  function activityLabel(type){ return type==='climb' ? '登る' : '走る'; }
+  function sourceLabel(src){ return src==='planned' ? '予定' : '予定外'; }
+
+  function setScreen(screen){ state.screen=screen; closeModal(); render(); }
+  function showToast(msg){
+    const root=document.getElementById('toastRoot');
+    root.innerHTML=`<div class="toast retro">${escapeHtml(msg)}</div>`;
+    setTimeout(()=>{ root.innerHTML=''; }, 2700);
+  }
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  function getPlans(date, type){ return state.data.plans.filter(p=>p.date===date && (!type || p.activityType===type)); }
+  function getActivePlan(date, type){ return state.data.plans.find(p=>p.date===date && p.activityType===type && p.status==='planned'); }
+  function getAnyPlan(date, type){ return state.data.plans.find(p=>p.date===date && p.activityType===type); }
+  function getLog(date, type){ return state.data.logs.find(l=>l.date===date && l.activityType===type); }
+  function getStatus(date, type){
+    const log=getLog(date,type); if(log) return log.source==='unplanned' ? 'unplannedDone' : 'done';
+    const plans=getPlans(date,type);
+    if(plans.some(p=>p.status==='missed')) return 'missed';
+    if(plans.some(p=>p.status==='completed')) return 'done';
+    if(plans.some(p=>p.status==='planned')) return 'planned';
+    return 'none';
+  }
+  function scorePct(){ const sc=state.data.score; return ((sc.score-sc.min)/(sc.max-sc.min))*100; }
+  function updateScore(delta){
+    const sc=state.data.score;
+    sc.score = clamp(sc.score + delta, sc.min, sc.max);
+    sc.lastUpdatedAt = nowISO();
+    persist();
+  }
+
+  function overduePlans(){
+    const t=today();
+    return state.data.plans.filter(p=>p.status==='planned' && p.date < t && !p.missedPenaltyApplied)
+      .sort((a,b)=>a.date.localeCompare(b.date));
+  }
+
+  function bootCheck(){
+    const pending=overduePlans();
+    if(pending.length && state.screen==='home') state.screen='rescue';
+  }
+
+  function render(){
+    bootCheck();
+    const app=document.getElementById('app');
+    app.classList.add('screen-fade');
+    setTimeout(()=>app.classList.remove('screen-fade'),250);
+    const screens={home:renderHome,calendar:renderCalendar,settings:renderSettings,save:renderSave,result:renderResult,theater:renderTheater,rescue:renderRescue,detail:renderDetail};
+    app.innerHTML = (screens[state.screen]||renderHome)();
+    wire();
+    renderNav();
+    renderModal();
+  }
+
+  function renderNav(){
+    const nav=document.getElementById('bottomNav');
+    const items=[['calendar','カレンダー','calendar'],['home','ホーム','home'],['settings','設定','settings']];
+    nav.innerHTML=items.map(([screen,label,ic])=>`<button class="nav-btn ${state.screen===screen?'active':''}" data-screen="${screen}">${icon(ic)}<span>${label}</span></button>`).join('');
+    nav.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click',()=>setScreen(b.dataset.screen)));
+    if(['save','result','theater','rescue','detail'].includes(state.screen)) nav.classList.add('hidden'); else nav.classList.remove('hidden');
+  }
+
+  function renderHome(){
+    const d=today();
+    const climb=getStatus(d,'climb');
+    const run=getStatus(d,'run');
+    return `
+      <section class="card">
+        <div class="comment-box retro">
+          <div class="comment-icon">${icon('mark')}</div>
+          <div>
+            <div class="comment-name">ｲﾜﾐﾁ</div>
+            <div class="comment-marquee"><div class="marquee-track">${homeComment()}</div></div>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="section-title">今日の予定／実績登録</h2>
+        <div class="tile-grid">
+          ${homeTile('climb',climb)}
+          ${homeTile('run',run)}
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="section-title">今週の予定</h2>
+        ${renderWeekMini()}
+      </section>
+      <section class="card">
+        <h2 class="section-title">ポイントメーター</h2>
+        ${renderMeter(false)}
+      </section>
+    `;
+  }
+
+  function homeComment(){
+    const sc=state.data.score.score;
+    if(sc>=50) return 'だいぶ戻ってきたな。ﾐｽﾞｷの既読にも、少しだけ温度がある。';
+    if(sc>=10) return '予定を光らせる。それだけで人生の玄関はちょっと片付く。';
+    if(sc< -40) return '沈んだ予定は、玄関の靴みたいにこっち見てくるんや。';
+    if(sc<0) return '大丈夫や。まだマットは敷いてある。落ちたら、また乗ればええ。';
+    return '今日も登るか走るかや。予定は小さく、継続はしぶとく。';
+  }
+
+  function homeTile(type,status){
+    const isRun=type==='run';
+    let cls='tile '+(isRun?'run ':'') ;
+    let sub='実績登録';
+    if(status==='planned'){ cls+='planned'; sub='予定あり'; }
+    if(status==='done'||status==='unplannedDone'){ cls+='done'; sub='保存済み'; }
+    if(status==='missed'){ cls+='missed'; sub='未実行'; }
+    return `<button class="${cls}" data-home-activity="${type}">
+      <span class="tile-icon">${icon(type)}</span>
+      <span class="main-label">${activityLabel(type)}</span>
+      <span class="sub-label">${sub}</span>
+    </button>`;
+  }
+
+  function renderWeekMini(){
+    const t=parseISO(today());
+    const day=(t.getDay()+6)%7;
+    const monday=addDays(t,-day);
+    const dows=['月','火','水','木','金','土','日'];
+    let html='<div class="week-row">';
+    for(let i=0;i<7;i++){
+      const d=addDays(monday,i), iso=localISO(d);
+      const dot=dayDot(iso);
+      html+=`<button class="week-day" data-open-date="${iso}"><div class="week-label">${dows[i]}</div><div class="week-num">${d.getDate()}</div>${dot}</button>`;
+    }
+    html+='</div>';
+    return html;
+  }
+
+  function dayDot(iso){
+    const c=getStatus(iso,'climb'), r=getStatus(iso,'run');
+    const cls=dateCoreClass(iso,c,r).replace('date-core','week-dot');
+    return `<div class="${cls}"></div>`;
+  }
+
+  function dateCoreClass(iso,c,r){
+    const both = c!=='none' && r!=='none';
+    const done = s=>s==='done'||s==='unplannedDone';
+    const planned = s=>s==='planned';
+    const missed = s=>s==='missed';
+    let cls='date-core';
+    if(iso===today()) cls+=' today';
+    if(both){
+      if(done(c)||done(r)) cls+=' split';
+      else if(missed(c)||missed(r)) cls+=' split-missed';
+      else cls+=' split-dim';
+      return cls;
+    }
+    if(done(c)) return cls+' done-climb';
+    if(done(r)) return cls+' done-run';
+    if(missed(c)||missed(r)) return cls+' missed';
+    if(planned(c)) return cls+' planned-climb';
+    if(planned(r)) return cls+' planned-run';
+    return cls;
+  }
+
+  function renderMeter(piro){
+    const pct=scorePct();
+    return `<div class="score-meter">
+      <div class="score-scale"><span>-100</span><span>+100</span></div>
+      <div class="score-bar-row"><span class="score-end">悪</span><div class="score-line"><span class="score-zero"></span><span class="score-knob ${piro?'piro':''}" style="left:${pct}%"></span></div><span class="score-end">善</span></div>
+      <div class="score-zero-label">0</div>
+      <div class="score-now retro">現在 ${state.data.score.score} pt</div>
+    </div>`;
+  }
+
+  function renderCalendar(){
+    const m=state.currentMonth;
+    const y=m.getFullYear(), mon=m.getMonth();
+    const first=new Date(y,mon,1);
+    const start=addDays(first,-((first.getDay()+6)%7));
+    let html=`<section class="card">
+      <div class="month-head"><button class="circle-btn" data-month-prev>‹</button><div class="month-title">${y}年 ${mon+1}月</div><button class="circle-btn" data-month-next>›</button></div>
+      <div class="calendar-grid">${['月','火','水','木','金','土','日'].map(d=>`<div class="dow">${d}</div>`).join('')}`;
+    for(let i=0;i<42;i++){
+      const d=addDays(start,i), iso=localISO(d);
+      const out=d.getMonth()!==mon;
+      const c=getStatus(iso,'climb'), r=getStatus(iso,'run');
+      html+=`<button class="day-cell ${out?'out':''}" data-open-date="${iso}"><span class="${dateCoreClass(iso,c,r)}">${d.getDate()}</span></button>`;
+    }
+    html+=`</div><div class="no-emoji-note">※丸色：登る=オレンジ、走る=水色。絵文字は使わないMVPです。</div></section>`;
+    return html;
+  }
+
+  function renderSettings(){
+    const s=state.data.settings;
+    return `
+      <section class="card">
+        <h2 class="section-title">イワミチ濃度</h2>
+        <div class="muted small">劇場の濃さ。通常UIは正気のまま。</div>
+        <div class="snapbar">
+          ${snap('low','ひかえめ',s.iwamichiIntensity)}
+          ${snap('normal','ふつう',s.iwamichiIntensity)}
+          ${snap('deep','濃いめ',s.iwamichiIntensity)}
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="section-title">テーマ</h2>
+        <div class="settings-row"><div><strong>イワミチ標準</strong><div class="muted small">黒 × 濃グレー × オレンジ</div></div><span class="badge">適用中</span></div>
+        <div class="settings-row"><div><strong>ﾐｽﾞｷサイド</strong><div class="muted small">一定条件で解放予定</div></div><span class="badge gray">未解放</span></div>
+      </section>
+      <section class="card">
+        <h2 class="section-title">データ管理</h2>
+        <div class="modal-actions">
+          <button class="btn secondary" data-export>データを書き出す</button>
+          <textarea class="jsonbox" id="jsonBox" placeholder="ここに読み込みデータを貼り付け"></textarea>
+          <button class="btn secondary" data-import>データを読み込む</button>
+          <button class="btn danger" data-reset>データを初期化する</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="section-title">アプリ情報</h2>
+        <div class="kv"><div class="k">アプリ名</div><div>ｲﾜﾐﾁ</div><div class="k">バージョン</div><div>v0.2 MVP</div><div class="k">保存方式</div><div>localStorage</div><div class="k">表記</div><div>登場人物は半角カタカナ。タイトル「イワミチ劇場」は全角。</div><div class="k">アイコン</div><div>絵文字禁止。シンプル線アイコン。</div></div>
+      </section>
+    `;
+  }
+  function snap(value,label,current){ return `<button class="snap ${value===current?'active':''}" data-intensity="${value}">${label}</button>`; }
+
+  function renderSave(){
+    const ctx=state.currentSave;
+    if(!ctx) return '<section class="card">保存対象がありません。</section>';
+    return ctx.activityType==='climb' ? renderClimbSave(ctx) : renderRunSave(ctx);
+  }
+
+  function renderClimbSave(ctx){
+    const f=state.form;
+    return `<section class="card">
+      <h2 class="section-title">登るを記録</h2>
+      ${ctx.addEntry?'<div class="badge">追加記録・ポイント0</div>':''}
+      <div class="field"><label>種別</label><div class="btn-row"><button class="choice ${f.climbType==='gym'?'active':''}" data-form-choice="climbType" data-value="gym">ジム</button><button class="choice ${f.climbType==='outdoor'?'active':''}" data-form-choice="climbType" data-value="outdoor">外岩</button></div></div>
+      <div class="field"><label>日付</label><input data-form-input="date" type="date" value="${f.date||ctx.date}"></div>
+      <div class="field"><label>場所</label><input data-form-input="place" value="${escapeHtml(f.place ?? 'ノマド')}"></div>
+      <div class="field"><label>メモ</label><textarea data-form-input="memo" placeholder="任意">${escapeHtml(f.memo||'')}</textarea></div>
+      <div class="field"><label>動画</label><button class="btn secondary" data-not-yet="動画保存はまだや。筋肉にも実装順がある。まずは記録から鍛えろ。">動画を保存</button></div>
+      <div class="field"><label>今日の調子</label><div class="btn-row three">
+        <button class="choice ${f.mood==='low'?'active':''}" data-form-choice="mood" data-value="low">肩落ち</button>
+        <button class="choice ${f.mood==='normal'?'active':''}" data-form-choice="mood" data-value="normal">通常</button>
+        <button class="choice ${f.mood==='good'?'active':''}" data-form-choice="mood" data-value="good">胸張り</button>
+      </div></div>
+      <div class="field"><label>追加でやったこと</label><div class="btn-row"><button class="choice ${hasExtra('pullup')?'active':''}" data-extra="pullup">懸垂</button><button class="choice ${hasExtra('pushup')?'active':''}" data-extra="pushup">腕立て</button><button class="choice ${hasExtra('trx')?'active':''}" data-extra="trx">TRX</button><button class="choice ${hasExtra('abroller')?'active':''}" data-extra="abroller">腹筋ローラー</button></div></div>
+      <div class="modal-actions"><button class="btn" data-save-submit>保存する</button><button class="btn secondary" data-back-home>戻る</button></div>
+    </section>`;
+  }
+
+  function hasExtra(x){ return Array.isArray(state.form.extras) && state.form.extras.includes(x); }
+
+  function renderRunSave(ctx){
+    const f=state.form;
+    const pace=calcPace(f.distanceKm, f.timeText);
+    return `<section class="card">
+      <h2 class="section-title">走るを記録</h2>
+      ${ctx.addEntry?'<div class="badge cyan">追加記録・ポイント0</div>':''}
+      <div class="field"><button class="btn secondary" data-not-yet="スクショ入力はまだや。先に走った事実を保存しよか。">スクショから入力</button></div>
+      <div class="field"><label>日付</label><input data-form-input="date" type="date" value="${f.date||ctx.date}"></div>
+      <div class="input-row"><div class="field"><label>距離 km</label><input data-form-input="distanceKm" inputmode="decimal" value="${escapeHtml(f.distanceKm||'')}"></div><div class="field"><label>タイム</label><input data-form-input="timeText" placeholder="18:30" value="${escapeHtml(f.timeText||'')}"></div></div>
+      <div class="field"><label>ペース</label><input readonly value="${pace||'自動計算'}"></div>
+      <div class="field"><label>メモ</label><textarea data-form-input="memo" placeholder="任意">${escapeHtml(f.memo||'')}</textarea></div>
+      <div class="modal-actions"><button class="btn cyan" data-save-submit>保存する</button><button class="btn secondary" data-back-home>戻る</button></div>
+    </section>`;
+  }
+
+  function calcPace(distanceKm, timeText){
+    const dist=parseFloat(distanceKm);
+    if(!dist || !timeText) return '';
+    const parts=String(timeText).split(':').map(Number);
+    if(parts.some(Number.isNaN)) return '';
+    let total=0;
+    if(parts.length===2) total=parts[0]*60+parts[1];
+    else if(parts.length===3) total=parts[0]*3600+parts[1]*60+parts[2];
+    else return '';
+    const secPerKm=total/dist;
+    if(!isFinite(secPerKm)) return '';
+    const m=Math.floor(secPerKm/60), s=Math.round(secPerKm%60);
+    return `${m}:${String(s).padStart(2,'0')}/km`;
+  }
+
+  function renderRescue(){
+    const pending=overduePlans();
+    if(!pending.length){ state.screen='home'; return renderHome(); }
+    return `<section class="card">
+      <h2 class="section-title">未記録の予定があります</h2>
+      <p class="muted small">この日の記録を忘れてませんか？いきなり減点はしません。</p>
+      ${pending.map(p=>`<div class="detail-block"><div class="detail-head"><span>${formatMD(p.date)} ${activityLabel(p.activityType)}</span><span class="badge">未記録</span></div><div class="btn-row"><button class="btn" data-rescue-record="${p.id}">記録する</button><button class="btn danger" data-rescue-miss="${p.id}">やってない</button></div></div>`).join('')}
+      ${pending.length>1?`<button class="btn danger" data-rescue-all-miss>全部やってない</button>`:''}
+    </section>`;
+  }
+
+  function renderResult(){
+    const r=state.result;
+    if(!r) return '<section class="card">結果がありません。</section>';
+    const minus=r.delta<0;
+    const deltaText = r.delta===0 ? 'ポイント変動なし' : `${r.delta>0?'+':''}${r.delta}ポイント`;
+    return `<div class="result-wrap"><section class="card result-card">
+      <div class="result-title">${escapeHtml(r.title)}</div>
+      <div class="muted">${escapeHtml(r.sub||'')}</div>
+      <div class="delta ${minus?'minus':''}">${deltaText}</div>
+      ${renderMeter(true)}
+      <button class="btn mt12" data-next-theater>次へ</button>
+    </section></div>`;
+  }
+
+  function renderTheater(){
+    const r=state.result || {sceneType:'neutral',body:'ｲﾜﾐﾁ：まだ何も起きてへん。ただ、玄関の靴だけがこっちを見てる。'};
+    const file=pickAsset(r.sceneType||'neutral');
+    return `<section class="theater">
+      <div class="theater-stage">
+        <img src="assets/theater/${file}" alt="イワミチ劇場 背景" />
+        <div class="theater-box retro">
+          <div class="theater-title">イワミチ劇場</div>
+          <div class="pixel-line"></div>
+          <div class="theater-body">${escapeHtml(r.body)}</div>
+        </div>
+      </div>
+      <div class="theater-actions"><button class="btn" data-home-after-theater>ホームへ戻る</button></div>
+    </section>`;
+  }
+
+  function pickAsset(type){
+    const arr=ASSETS[type] || ASSETS.neutral;
+    const idx=Math.abs(hash((state.result&&state.result.body)||today())) % arr.length;
+    return arr[idx];
+  }
+  function hash(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return h; }
+
+  function renderDetail(){
+    const d=state.selectedDate || today();
+    const logs=state.data.logs.filter(l=>l.date===d);
+    const canAdd=d===today();
+    return `<section class="card">
+      <h2 class="section-title">${formatJP(d)}の記録</h2>
+      ${logs.length?logs.map(l=>renderLogDetail(l,canAdd)).join(''):'<div class="empty">記録はありません。</div>'}
+      <div class="modal-actions"><button class="btn secondary" data-back-home>閉じる</button></div>
+    </section>`;
+  }
+  function renderLogDetail(log, canAdd){
+    return `<div class="detail-block"><div class="detail-head"><span>${activityLabel(log.activityType)}</span><span class="badge ${log.activityType==='run'?'cyan':''}">${sourceLabel(log.source)} / ${log.pointsEarned||0}pt</span></div>
+      ${log.entries.map(e=>entryHtml(log.activityType,e)).join('')}
+      ${canAdd?`<button class="btn secondary" data-add-entry="${log.id}">${log.entries.length+1}回目を追加</button>`:''}
+      <button class="btn danger mt8" data-delete-log="${log.id}">記録を削除</button>
+    </div>`;
+  }
+  function entryHtml(type,e){
+    if(type==='climb'){
+      return `<div class="detail-block"><div class="detail-head"><span>${e.entryNo}回目</span></div><div class="kv"><div class="k">種別</div><div>${e.climbType==='outdoor'?'外岩':'ジム'}</div><div class="k">場所</div><div>${escapeHtml(e.place||'')}</div><div class="k">調子</div><div>${moodLabel(e.mood)}</div><div class="k">追加</div><div>${extrasLabel(e.extras)}</div><div class="k">メモ</div><div>${escapeHtml(e.memo||'なし')}</div></div></div>`;
+    }
+    return `<div class="detail-block"><div class="detail-head"><span>${e.entryNo}回目</span></div><div class="kv"><div class="k">距離</div><div>${escapeHtml(e.distanceKm||'未入力')} km</div><div class="k">タイム</div><div>${escapeHtml(e.timeText||'未入力')}</div><div class="k">ペース</div><div>${escapeHtml(e.paceText||'未計算')}</div><div class="k">メモ</div><div>${escapeHtml(e.memo||'なし')}</div></div></div>`;
+  }
+  function moodLabel(m){ return ({low:'肩落ち',normal:'通常',good:'胸張り'}[m] || '未選択'); }
+  function extrasLabel(arr){
+    if(!arr||!arr.length) return 'なし';
+    const map={pullup:'懸垂',pushup:'腕立て',trx:'TRX',abroller:'腹筋ローラー'};
+    return arr.map(x=>map[x]||x).join('、');
+  }
+
+  function openDate(iso){
+    state.selectedDate=iso;
+    const relation = iso===today() ? 'today' : (isFuture(iso)?'future':'past');
+    state.modal={type:'date',date:iso,relation};
+    renderModal();
+  }
+  function closeModal(){ state.modal=null; document.getElementById('modalRoot').innerHTML=''; }
+  function renderModal(){
+    const root=document.getElementById('modalRoot');
+    if(!state.modal){ root.innerHTML=''; return; }
+    if(state.modal.type==='date') root.innerHTML=renderDateModal(state.modal.date,state.modal.relation);
+    if(state.modal.type==='plus') root.innerHTML=renderPlusModal();
+    root.querySelectorAll('[data-close-modal]').forEach(b=>b.addEventListener('click',closeModal));
+    root.querySelector('.modal-backdrop')?.addEventListener('click',(e)=>{ if(e.target.classList.contains('modal-backdrop')) closeModal(); });
+    wireModal(root);
+  }
+  function renderDateModal(date, relation){
+    const c=getStatus(date,'climb'), r=getStatus(date,'run');
+    let body='';
+    if(relation==='future'){
+      body=`<p class="muted small">未来日は予定の追加・解除だけできます。</p><div class="btn-row"><button class="choice ${c==='planned'?'active':''}" data-toggle-plan="climb">登る</button><button class="choice cyan ${r==='planned'?'active':''}" data-toggle-plan="run">走る</button></div>`;
+    } else if(relation==='today'){
+      body=`<p class="muted small">今日だけ記録画面へ進めます。</p><div class="btn-row"><button class="btn" data-date-save="climb">登るを記録</button><button class="btn cyan" data-date-save="run">走るを記録</button></div><button class="btn secondary mt8" data-date-detail>今日の記録を見る</button>`;
+    } else {
+      const logs=state.data.logs.filter(l=>l.date===date);
+      body=logs.length ? logs.map(l=>renderLogDetail(l,false)).join('') : '<div class="empty">記録はありません。</div>';
+    }
+    return `<div class="modal-backdrop"><div class="modal"><div class="modal-title">${formatJP(date)}</div>${body}<div class="modal-actions"><button class="btn secondary" data-close-modal>閉じる</button></div></div></div>`;
+  }
+  function renderPlusModal(){
+    return `<div class="modal-backdrop"><div class="modal"><div class="modal-title">予定外で保存</div><p class="muted small">今日やったことを選んで保存します。</p><div class="btn-row"><button class="btn" data-plus-activity="climb">登る</button><button class="btn cyan" data-plus-activity="run">走る</button></div><div class="modal-actions"><button class="btn secondary" data-close-modal>閉じる</button></div></div></div>`;
+  }
+
+  function startSave(activityType,date,opts={}){
+    const existing=getLog(date,activityType);
+    if(existing && !opts.addEntry){
+      closeModal(); state.selectedDate=date; state.screen='detail'; render(); return;
+    }
+    state.currentSave={activityType,date,planId:opts.planId||null,addEntry:!!opts.addEntry,parentLogId:opts.parentLogId||null,rescue:!!opts.rescue};
+    state.form={date, place:'ノマド', extras:[]};
+    closeModal(); state.screen='save'; render();
+  }
+
+  function togglePlan(date,type){
+    const existing=getActivePlan(date,type);
+    if(existing){ state.data.plans=state.data.plans.filter(p=>p.id!==existing.id); }
+    else{
+      state.data.plans.push({id:uid('plan'),date,activityType:type,status:'planned',completedLogId:null,missedPenaltyApplied:false,createdAt:nowISO(),updatedAt:nowISO()});
+    }
+    persist(); render(); openDate(date);
+  }
+
+  function submitSave(){
+    const ctx=state.currentSave, f=state.form;
+    if(!ctx) return;
+    const date=f.date || ctx.date;
+    const type=ctx.activityType;
+    let log=getLog(date,type);
+    const isAdd=!!log || ctx.addEntry;
+    if(type==='climb' && !f.climbType){ showToast('種別だけは選んどこか。ジムか外岩か、それが壁との戸籍や。'); return; }
+    const entryNo = log ? log.entries.length+1 : 1;
+    const entry = type==='climb' ? {
+      entryNo, climbType:f.climbType, place:f.place||'ノマド', memo:f.memo||'', mood:f.mood||'', extras:f.extras||[], videoPlaceholderUsed:false, createdAt:nowISO()
+    } : {
+      entryNo, distanceKm:f.distanceKm||'', timeText:f.timeText||'', paceText:calcPace(f.distanceKm,f.timeText), memo:f.memo||'', screenshotImportUsed:false, createdAt:nowISO()
+    };
+    let delta=0, title='保存しました', sub='';
+    if(log){
+      log.entries.push(entry); sub='追加記録を保存しました'; delta=0;
+    }else{
+      const plan = ctx.planId ? state.data.plans.find(p=>p.id===ctx.planId) : getActivePlan(date,type);
+      const source = plan ? 'planned' : 'unplanned';
+      delta = source==='planned' ? 2 : 1;
+      log={id:uid('log'),date,activityType:type,source,linkedPlanId:plan?plan.id:null,pointsEarned:delta,entries:[entry],createdAt:nowISO()};
+      state.data.logs.push(log);
+      if(plan){ plan.status='completed'; plan.completedLogId=log.id; plan.updatedAt=nowISO(); }
+      updateScore(delta);
+      sub = source==='planned' ? '予定を光らせました' : '予定外で保存しました';
+    }
+    persist();
+    state.result={title,sub,delta,sceneType:delta>1?'positive':(delta===1?'bonus':'neutral'),body:theaterBody(delta,type,log.source)};
+    state.currentSave=null; state.form={}; state.screen='result'; render();
+  }
+
+  function theaterBody(delta,type,source){
+    const act=activityLabel(type);
+    const intensity=state.data.settings.iwamichiIntensity;
+    if(delta===2){
+      const pool=[
+        `ｲﾜﾐﾁ：\n予定して、${act}って、保存した。\nそれだけやのに、玄関の靴まで少し誇らしそうや。`,
+        `ｲﾜﾐﾁ：\n光ったな。\nﾐｽﾞｷに見せるほどではない。\nでも、ワシの中では今日は勝ちや。`
+      ];
+      return pickText(pool);
+    }
+    if(delta===1){
+      const pool=[
+        `ｲﾜﾐﾁ：\n予定外でも、やったもんはやった。\n急に入ったホールドみたいな日や。`,
+        `ｲﾜﾐﾁ：\n${act}をあとから差し込んだ。\n人生のカレンダーにも、そういう一手はある。`
+      ];
+      return pickText(pool);
+    }
+    if(delta<0){
+      const pool=[
+        `ｲﾜﾐﾁ：\nやってないもんは、やってない。\n予定は光らんかった。\nただ、沈んだだけや。`,
+        `ｲﾜﾐﾁ：\n玄関のシューズが、何も言わずにこっちを見てる。\n言い訳だけが、やけに足音でかい。`
+      ];
+      return pickText(pool);
+    }
+    if(intensity==='deep'){
+      return `ｲﾜﾐﾁ：\n2回目やと。\n今日、壁に住民票移す気か。\nくるぶしコツンコツンの音だけが、妙に景気ええ。`;
+    }
+    return `ｲﾜﾐﾁ：\n追加記録や。ポイントは増えへん。\nでも、事実はちゃんと積まれた。`;
+  }
+  function pickText(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function markMiss(planIds){
+    const ids=Array.isArray(planIds)?planIds:[planIds];
+    let count=0;
+    ids.forEach(id=>{
+      const p=state.data.plans.find(x=>x.id===id);
+      if(p && p.status==='planned' && !p.missedPenaltyApplied){ p.status='missed'; p.missedPenaltyApplied=true; p.updatedAt=nowISO(); count++; }
+    });
+    const delta=-5*count;
+    if(delta){ updateScore(delta); persist(); }
+    state.result={title:count>1?'予定が流れました':'予定が流れました',sub:count>1?`${count}件の予定を未実行にしました`:'未実行を確定しました',delta,sceneType:'penalty',body:theaterBody(delta,'climb','planned')};
+    state.screen='result'; render();
+  }
+
+  function wire(){
+    document.querySelectorAll('[data-home-activity]').forEach(b=>b.addEventListener('click',()=>{
+      const type=b.dataset.homeActivity, d=today(), status=getStatus(d,type);
+      if(status==='done'||status==='unplannedDone'){ state.selectedDate=d; state.screen='detail'; render(); return; }
+      if(status==='missed'){ showToast('今日はもう沈んだ予定や。記録は救済画面からだけや。'); return; }
+      startSave(type,d,{planId:getActivePlan(d,type)?.id});
+    }));
+    document.querySelector('[data-plus-save]')?.addEventListener('click',()=>{ state.modal={type:'plus'}; renderModal(); });
+    document.querySelectorAll('[data-open-date]').forEach(b=>b.addEventListener('click',()=>openDate(b.dataset.openDate)));
+    document.querySelector('[data-month-prev]')?.addEventListener('click',()=>{ state.currentMonth=new Date(state.currentMonth.getFullYear(),state.currentMonth.getMonth()-1,1); render(); });
+    document.querySelector('[data-month-next]')?.addEventListener('click',()=>{ state.currentMonth=new Date(state.currentMonth.getFullYear(),state.currentMonth.getMonth()+1,1); render(); });
+    document.querySelectorAll('[data-intensity]').forEach(b=>b.addEventListener('click',()=>{ state.data.settings.iwamichiIntensity=b.dataset.intensity; persist(); render(); }));
+    document.querySelector('[data-export]')?.addEventListener('click',()=>{ const box=document.getElementById('jsonBox'); box.value=JSON.stringify(state.data,null,2); box.focus(); box.select(); showToast('書き出したで。コピーして保管しよか。'); });
+    document.querySelector('[data-import]')?.addEventListener('click',()=>importData());
+    document.querySelector('[data-reset]')?.addEventListener('click',()=>{ if(confirm('データを初期化しますか？戻せません。')){ Object.values(STORAGE).forEach(k=>localStorage.removeItem(k)); state.data=loadAll(); state.screen='home'; render(); }});
+    document.querySelectorAll('[data-form-choice]').forEach(b=>b.addEventListener('click',()=>{ state.form[b.dataset.formChoice]=b.dataset.value; render(); }));
+    document.querySelectorAll('[data-form-input]').forEach(input=>input.addEventListener('input',()=>{ state.form[input.dataset.formInput]=input.value; if(input.dataset.formInput==='distanceKm'||input.dataset.formInput==='timeText') render(); }));
+    document.querySelectorAll('[data-extra]').forEach(b=>b.addEventListener('click',()=>{ const x=b.dataset.extra; state.form.extras=state.form.extras||[]; state.form.extras=state.form.extras.includes(x)?state.form.extras.filter(v=>v!==x):state.form.extras.concat(x); render(); }));
+    document.querySelectorAll('[data-not-yet]').forEach(b=>b.addEventListener('click',()=>showToast(b.dataset.notYet)));
+    document.querySelector('[data-save-submit]')?.addEventListener('click',submitSave);
+    document.querySelectorAll('[data-back-home]').forEach(b=>b.addEventListener('click',()=>setScreen('home')));
+    document.querySelector('[data-next-theater]')?.addEventListener('click',()=>setScreen('theater'));
+    document.querySelector('[data-home-after-theater]')?.addEventListener('click',()=>{ state.result=null; setScreen('home'); });
+    document.querySelectorAll('[data-rescue-record]').forEach(b=>b.addEventListener('click',()=>{ const p=state.data.plans.find(x=>x.id===b.dataset.rescueRecord); if(p) startSave(p.activityType,p.date,{planId:p.id,rescue:true}); }));
+    document.querySelectorAll('[data-rescue-miss]').forEach(b=>b.addEventListener('click',()=>markMiss(b.dataset.rescueMiss)));
+    document.querySelector('[data-rescue-all-miss]')?.addEventListener('click',()=>markMiss(overduePlans().map(p=>p.id)));
+    document.querySelectorAll('[data-add-entry]').forEach(b=>b.addEventListener('click',()=>{ const log=state.data.logs.find(l=>l.id===b.dataset.addEntry); if(log){ showToast('お、お前すげぇな。今日、壁に住民票移す気か？'); startSave(log.activityType,log.date,{addEntry:true,parentLogId:log.id}); } }));
+    document.querySelectorAll('[data-delete-log]').forEach(b=>b.addEventListener('click',()=>deleteLog(b.dataset.deleteLog)));
+  }
+
+  function wireModal(root){
+    root.querySelectorAll('[data-toggle-plan]').forEach(b=>b.addEventListener('click',()=>togglePlan(state.modal.date,b.dataset.togglePlan)));
+    root.querySelectorAll('[data-date-save]').forEach(b=>b.addEventListener('click',()=>startSave(b.dataset.dateSave,state.modal.date,{planId:getActivePlan(state.modal.date,b.dataset.dateSave)?.id})));
+    root.querySelector('[data-date-detail]')?.addEventListener('click',()=>{ state.selectedDate=state.modal.date; closeModal(); state.screen='detail'; render(); });
+    root.querySelectorAll('[data-plus-activity]').forEach(b=>b.addEventListener('click',()=>startSave(b.dataset.plusActivity,today(),{})));
+    root.querySelectorAll('[data-delete-log]').forEach(b=>b.addEventListener('click',()=>deleteLog(b.dataset.deleteLog)));
+  }
+
+  function importData(){
+    const box=document.getElementById('jsonBox');
+    try{
+      const obj=JSON.parse(box.value);
+      if(!obj || !Array.isArray(obj.plans) || !Array.isArray(obj.logs)) throw new Error('format');
+      state.data={
+        plans:obj.plans||[], logs:obj.logs||[],
+        score:obj.score||{score:0,min:-100,max:100,lastUpdatedAt:nowISO()},
+        story:obj.story||{shownEpisodeIds:[],lastEpisodeId:null,lastScoreBand:'neutral'},
+        settings:obj.settings||{iwamichiIntensity:'normal',theme:'retro_dark_orange'}
+      };
+      persist(); showToast('読み込んだで。ｲﾜﾐﾁ、記憶を取り戻した。'); render();
+    }catch(e){ showToast('読み込みに失敗したで。JSONの形を確認しよか。'); }
+  }
+
+  function deleteLog(id){
+    const log=state.data.logs.find(l=>l.id===id);
+    if(!log) return;
+    if(!confirm('この記録を削除しますか？ポイントは戻りません。')) return;
+    state.data.logs=state.data.logs.filter(l=>l.id!==id);
+    // MVP方針：リンク済み予定はcompletedのまま残す。二重減点を防ぐため。
+    persist(); showToast('記録は消した。ポイントは戻らへん。これが岩道会計や。'); render();
+  }
+
+  bootCheck();
+  render();
+})();
+</script>
+</body>
+</html>
